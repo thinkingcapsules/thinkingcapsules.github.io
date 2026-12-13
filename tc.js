@@ -11,13 +11,9 @@
 
   const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
   const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-  const MOTIF = { note: 'ripple', archive: 'path', page: 'window' };
 
   // ---------- small helpers ----------
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const banner = (label, type) => `<div class="banner p-${MOTIF[type]}"><span class="tag">${esc(label)}</span></div>`;
-  const chip = (href, label, ghost) => `<a class="chip${ghost ? ' ghost' : ''}" href="${href}">${esc(label)}</a>`;
-  const nav = items => `<nav class="nav">${items.join('')}</nav>`;
   const pad = n => String(n).padStart(2, '0');
 
   let markOpen = false;
@@ -36,13 +32,22 @@
   }
   const closeMark = h => markOpen ? h + '</mark>' : h;
 
-  // ---------- page finishing: theme toggle, footer ----------
+  // ---------- page finishing: strip, top bar with theme toggle, footer ----------
+  const OTHER = [['soul', 'https://thesouldevotional.github.io/soul/'], ['anthology lab', 'https://anthology-lab.github.io/'], ['ordinary light', 'https://ordinary-light.github.io/']];
+  const ext = (href, label) => `<a href="${href}" target="_blank" rel="noopener">${label} ↗</a>`;
   function finish(card, opts) {
     opts = opts || {};
-    if (!opts.noFooter) card.insertAdjacentHTML('beforeend', `<div class="footer">thinking capsules · one short note a day</div>`);
-    const tt = document.createElement('button');
-    tt.className = 'theme-toggle'; tt.type = 'button'; tt.setAttribute('aria-label', 'theme');
-    card.prepend(tt);
+    const on = opts.on || '';
+    const item = (k, href, label) => `<a href="${href}" data-k="${k}"${k === on ? ' class="on"' : ''}>${label}</a>`;
+    card.insertAdjacentHTML('afterbegin',
+      `<div class="ubar">${ext('https://ivana-dicarlo.pages.dev/', 'who writes here: Ivana')}<span class="others">Other projects: ${OTHER.map(o => ext(o[1], o[0])).join(' · ')}</span></div>` +
+      `<header class="top"><a class="brand" href="${ROOT}index.html">Thinking Capsules</a><nav>` +
+      item('today', ROOT + 'index.html', 'Today') + item('archive', ROOT + 'archive.html', 'Archive') + item('topics', ROOT + 'archive.html#topics', 'Topics') +
+      `</nav><button class="theme-toggle" type="button" aria-label="theme"></button></header>`);
+    card.insertAdjacentHTML('beforeend', `<div class="footer">Thinking Capsules · one short note a day</div>`);
+    // "Today" opens the newest note dated today or earlier
+    allRows().then(rows => { const r = rows.find(x => x.date <= todayStr()); if (r) card.querySelector('.top [data-k="today"]').href = r.href; }).catch(() => {});
+    const tt = card.querySelector('.theme-toggle');
     const cur = () => root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     const paint = () => { tt.textContent = cur() === 'dark' ? '☀' : '☾'; };
     paint();
@@ -66,23 +71,19 @@
     return rows;
   }
   const dataLines = (doc) => { const d = (doc || document).getElementById('data'); return d ? d.innerHTML.split('\n') : []; };
-  const rowHTML = (r, full) => `<div class="lrow"><a href="${r.href}"><span class="ldate">${full ? r.date : r.m + '-' + r.d}</span><span class="ltitle">${r.title}</span></a>${r.n ? `<span class="count">${r.n}/365</span>` : ''}</div>`;
+  const rowHTML = (r, full, extra) => `<a class="lrow${full ? '' : ' short'}" href="${r.href}"><span class="d mono">${full ? r.date : r.m + '-' + r.d}</span><span class="t">${r.title}</span><span class="x mono">${r.n ? r.n + '/365' : ''}</span>${extra || ''}</a>`;
   const byMonth = rows => { const g = {}; rows.forEach(r => (g[r.m] = g[r.m] || []).push(r)); return g; };
 
-  // ---------- months: one year's list, every month folded, the current one open ----------
+  // ---------- months: a bar with the year and the twelve months, then the chosen month's notes ----------
   function monthsBlock(host, rows, year, current) {
     const g = byMonth(rows);
-    const order = Object.keys(g).sort().reverse();
-    const chips = `<div class="months">${MONTHS.map((n, i) => {
-      const mm = pad(i + 1), cls = 'm' + (g[mm] ? '' : ' off') + (mm === current ? ' cur' : '');
-      return g[mm] ? `<a class="${cls}" href="#${mm}" data-m="${mm}">${n.slice(0, 3)}</a>` : `<span class="${cls}">${n.slice(0, 3)}</span>`;
-    }).join('')}`;
-    // open = 'all' unfolds every month; the last chip toggles between the two states
-    function draw(open, scroll) {
-      const all = open === 'all';
-      host.innerHTML = chips + `<button class="m all" type="button" data-all>${all ? 'close all' : 'open all'}</button></div>` + order.map(mm => `<details class="mon" id="${mm}"${all || mm === open ? ' open' : ''}><summary>${MONTHS[+mm - 1]} <span class="count">${g[mm].length}</span>${chip(`${ROOT}archive.html#${year}-${mm}`, 'archive', true)}</summary><div class="inner">${g[mm].map(r => rowHTML(r)).join('')}</div></details>`).join('');
-      const t = scroll && document.getElementById(open);
-      if (t) t.scrollIntoView();
+    function draw(mm, scroll) {
+      const bar = `<div class="months mono"><label class="yr"><select aria-label="year" data-year>${(host.years || [year]).map(y => `<option${y === year ? ' selected' : ''}>${y}</option>`).join('')}</select></label>` +
+        MONTHS.map((n, i) => { const m = pad(i + 1); return g[m] ? `<a href="#${m}" data-m="${m}"${m === mm ? ' class="on"' : ''}>${n.slice(0, 3)}</a>` : `<span>${n.slice(0, 3)}</span>`; }).join('') + '</div>';
+      const list = g[mm] || [];
+      host.innerHTML = bar + `<div class="sec-h small" id="month"><h2>${cap(MONTHS[+mm - 1])} ${year}</h2><span class="n">(${list.length})</span></div>` +
+        `<div class="idx">${list.map(r => rowHTML(r)).join('')}</div>`;
+      if (scroll) host.scrollIntoView();
     }
     // old links: #MM opens that month
     function fromHash(scroll) {
@@ -90,11 +91,12 @@
       if (g[h]) draw(h, scroll); else draw(current, false);
     }
     host.addEventListener('click', e => {
-      const b = e.target.closest('[data-all]');
-      if (b) { draw(b.textContent === 'open all' ? 'all' : current, false); return; }
       const a = e.target.closest('[data-m]');
-      if (a) { e.preventDefault(); history.replaceState(null, '', '#' + a.dataset.m); draw(a.dataset.m, true); }
+      if (a) { e.preventDefault(); history.replaceState(null, '', '#' + a.dataset.m); draw(a.dataset.m, false); }
     });
+    // another year: the archive shows it (the home holds the current year only)
+    host.addEventListener('change', e => { if (e.target.matches('[data-year]') && e.target.value !== year) location.href = `${ROOT}archive.html#${e.target.value}`; });
+    allRows().then(all => { host.years = [...new Set(all.map(r => r.y))].sort().reverse(); const s = host.querySelector('[data-year]'); if (s && host.years.length > 1) s.innerHTML = host.years.map(y => `<option${y === year ? ' selected' : ''}>${y}</option>`).join(''); }).catch(() => {});
     window.addEventListener('hashchange', () => fromHash(true));
     fromHash(true);
   }
@@ -108,15 +110,11 @@
     const L = text.replace(/\r/g, '').replace(/\n+$/, '').split('\n');
     const first = (L.shift() || '').replace(/!!/g, '');
     const fm = first.match(/^(\d{4})_(\d\d)_(\d\d)\s*\|\s*(.*)$/);
-    const note = { path, title: first, chips: [], body: [], n: '', prev: null, next: null };
+    const note = { path, title: first, body: [], n: '', prev: null, next: null };
     if (fm) { note.y = fm[1]; note.m = fm[2]; note.d = fm[3]; note.title = fm[4]; }
     else note.title = first.replace(/^thinking capsules\s*[—-]\s*/, '');
-    while (L.length && (!L[0].trim() || /^↳ \[[^\]]+\]\([^)]+\)\s*$/.test(L[0]) && /back to/.test(L[0]))) {
-      const m = L.shift().match(/^↳ \[([^\]]+)\]\(([^)]+)\)/);
-      if (!m) continue;
-      const u = m[2], yr = u.match(/^(\d{4})\/\d{4}_full-archive\.html/);
-      note.chips.push(yr ? chip(`${ROOT}archive.html#${yr[1]}`, yr[1]) : chip(ROOT + u, u === 'index.html' ? 'index' : m[1].replace(/^back to\s*/, '')));
-    }
+    // the "back to" lines: the path bar above the note replaces them
+    while (L.length && (!L[0].trim() || /^↳ \[[^\]]+\]\([^)]+\)\s*$/.test(L[0]) && /back to/.test(L[0]))) L.shift();
     for (const l of L) {
       const c = l.match(/^\[(\d+)\/(\d+)\]\s*$/);
       if (c) { note.n = c[1]; continue; }
@@ -190,46 +188,46 @@
   function post() {
     const card = document.getElementById('card');
     const file = Q.get('p');
-    if (!file) { card.innerHTML = `<div class="loading">missing file.</div>`; finish(card); return; }
+    if (!file) { card.innerHTML = `<div class="loading">Missing file.</div>`; finish(card); return; }
     // the about page is gone: its text is the bio on the home page
     if (file === 'about.txt') { location.replace(ROOT + 'index.html'); return; }
     card.innerHTML = `<div class="loading">loading…</div>`;
     fetch(ROOT + file).then(r => { if (!r.ok) throw new Error(); return r.text(); }).then(text => {
       const n = parseNote(text, file);
-      let html;
-      if (n.y) {
-        const dt = new Date(+n.y, +n.m - 1, +n.d);
-        const monthChip = chip(`${ROOT}archive.html#${n.y}-${n.m}`, MONTHS[+n.m - 1]);
-        const chips = n.chips.filter(c => />index</.test(c)).concat(n.chips.filter(c => !/>index</.test(c)), monthChip);
-        html = banner(`capsule ${n.n || ''}`.trim(), 'note') + nav(chips) +
-          `<div class="ref">${DAYS[dt.getDay()]} ${+n.d} ${MONTHS[+n.m - 1]} ${n.y}${n.n ? ` · ${n.n}/365` : ''}</div><h1 class="title">${esc(n.title)}</h1>` +
-          bodyHTML(n.body) + deeperHTML(n.body) + `<div class="meta" id="topics" hidden></div><div class="pn" id="pn"></div>`;
-        document.title = n.title + ' · thinking capsules';
-      } else {
-        html = banner(n.title, 'page') + nav(n.chips) + `<div class="ref">thinking capsules</div><h1 class="title">${esc(n.title)}</h1>` + bodyHTML(n.body);
-        document.title = n.title + ' · thinking capsules';
+      if (!n.y) {
+        card.innerHTML = `<div class="banner p-window"></div><div class="post one"><article><h1>${esc(n.title)}</h1><div class="prose">${bodyHTML(n.body)}</div></article></div>`;
+        document.title = n.title + ' · Thinking Capsules';
+        finish(card); return;
       }
-      card.innerHTML = html;
+      const dt = new Date(+n.y, +n.m - 1, +n.d);
+      const longDate = (y, m, d) => `${cap(DAYS[new Date(+y, +m - 1, +d).getDay()])} ${+d} ${cap(MONTHS[+m - 1])} ${y}`;
+      card.innerHTML = `<div class="banner p-ripple"><span class="tag">Capsule ${n.n}</span></div>` +
+        `<nav class="path mono"><a href="${ROOT}index.html">Thinking Capsules</a> / <a href="${ROOT}archive.html#${n.y}">${n.y}</a> / <a href="${ROOT}archive.html#${n.y}-${n.m}">${cap(MONTHS[+n.m - 1])}</a></nav>` +
+        `<div class="post"><aside class="facts"><div><span>Date</span>${longDate(n.y, n.m, n.d)}</div>${n.n ? `<div><span>Day</span>${n.n} / 365</div>` : ''}<div id="topics" hidden></div></aside>` +
+        `<article><h1>${esc(n.title)}</h1><div class="prose">${bodyHTML(n.body)}</div>${deeperHTML(n.body)}</article></div><div class="pn" id="pn"></div>`;
+      document.title = n.title + ' · Thinking Capsules';
       finish(card);
-      if (!n.y) return;
-      // prev / next with the title of the neighbouring day
+      // previous / next: date, day count and title of the neighbouring day; left out when its file is missing
       const pn = document.getElementById('pn');
-      const btn = (cls, lab, href) => {
-        const p = fileOf(href);
-        const dm = p && p.match(/(\d{4})(\d\d)(\d\d)\.txt$/);
-        // the button shows the date; it is left out when the day's file is missing or empty
-        return titleOf(p).then(t => t && dm ? `<a class="${cls}" href="${ROOT}post.html?p=${p}"><span class="lab">${lab} · </span>${+dm[3]} ${MONTHS[+dm[2] - 1]}</a>` : '');
+      const side = (href, prev) => {
+        const p = fileOf(href), dm = p && p.match(/(\d{4})(\d\d)(\d\d)\.txt$/);
+        if (!dm) return Promise.resolve('');
+        return fetch(ROOT + p).then(r => r.ok ? r.text() : '').then(t => {
+          const m = t.match(/^\d{4}_\d\d_\d\d\s*\|\s*(.+)/); if (!m) return '';
+          const c = t.match(/^\[(\d+)\/\d+\]\s*$/m), when = longDate(dm[1], dm[2], dm[3]) + (c ? ` · ${c[1]}/365` : '');
+          return `<a href="${ROOT}post.html?p=${p}"><span class="mono">${prev ? `← Previous · ${when}` : `${when} · Next →`}</span>${esc(m[1].trim())}</a>`;
+        }).catch(() => '');
       };
-      Promise.all([n.prev ? btn('prev', 'prev', n.prev) : '', n.next ? btn('next', 'next', n.next) : '']).then(([a, b]) => { pn.innerHTML = a + b; });
+      Promise.all([side(n.prev, true), side(n.next, false)]).then(([a, b]) => { pn.innerHTML = (a || '<span></span>') + (b || '<span></span>'); });
       // topics this note belongs to (read from the topic pages)
       topicList().then(tops => {
         const found = tops.filter(t => t.paths.has(file));
         if (!found.length) return;
         const el = document.getElementById('topics');
-        el.innerHTML = 'topics: ' + found.map(t => `<a href="${ROOT}archive.html#${t.slug}">${esc(t.name)}</a>`).join(' · ');
+        el.innerHTML = '<span>Topics</span>' + found.map(t => `<a href="${ROOT}archive.html#${t.slug}">${esc(t.name)}</a>`).join(' · ');
         el.hidden = false;
       }).catch(() => {});
-    }).catch(() => { card.innerHTML = `<div class="loading">error loading file.</div>`; finish(card); });
+    }).catch(() => { card.innerHTML = `<div class="loading">Error loading the note.</div>`; finish(card); });
   }
 
   // ---------- topics, read from topics.html and the topic pages ----------
@@ -255,23 +253,26 @@
       const years = [...new Set(rows.map(r => r.y))].sort().reverse();
       const latest = rows.find(r => r.date <= todayStr()) || rows[0] || {};
       const nOf = f => rows.filter(f).length;
-      card.innerHTML = banner('archive', 'archive') + nav([chip(ROOT + 'index.html', 'index')]) +
-        `<div class="ref">every note · ${rows.length}</div><h1 class="title">archive</h1>` +
-        `<div class="filters"><select id="fy" aria-label="year"><option value="">year…</option>${years.map(y => `<option value="${y}">${y} (${nOf(r => r.y === y)})</option>`).join('')}</select>` +
+      card.innerHTML = `<div class="banner p-path"></div><nav class="path mono"><a href="${ROOT}index.html">Thinking Capsules</a> / Archive</nav>` +
+        `<div class="atitle"><h1>Archive</h1><span class="n">(${rows.length})</span></div>` +
+        `<div class="filters"><select id="fy" aria-label="year"><option value="">all years</option>${years.map(y => `<option value="${y}">${y} (${nOf(r => r.y === y)})</option>`).join('')}</select>` +
         `<select id="fm" aria-label="month"></select>` +
-        `<select id="ft" aria-label="topic"><option value="">topic…</option>${topics.map(t => `<option value="${t.slug}">${esc(t.name)} (${t.paths.size})</option>`).join('')}</select>` +
-        `<button class="toggle" id="fall" type="button">show everything</button></div><div id="abody"></div>`;
-      finish(card);
+        `<select id="ft" aria-label="topic"><option value="">all topics</option>${topics.map(t => `<option value="${t.slug}">${esc(t.name)} (${t.paths.size})</option>`).join('')}</select>` +
+        `<button class="toggle" id="fall" type="button">Show everything</button></div><div id="abody"></div>`;
+      finish(card, { on: 'archive' });
+      const nv = card.querySelector('.top [data-k="topics"]');
+      const navOn = () => { const t = location.hash === '#topics'; card.querySelector('.top [data-k="archive"]').classList.toggle('on', !t); nv.classList.toggle('on', t); };
+      window.addEventListener('hashchange', navOn); navOn();
       const fy = card.querySelector('#fy'), fm = card.querySelector('#fm'), ft = card.querySelector('#ft'), all = card.querySelector('#fall'), body = card.querySelector('#abody');
       const monthOpts = y => {
         const ms = y ? [...new Set(rows.filter(r => r.y === y).map(r => r.m))].sort().reverse() : [];
-        fm.innerHTML = `<option value="">month…</option>` + ms.map(m => `<option value="${m}">${MONTHS[+m - 1]} (${nOf(r => r.y === y && r.m === m)})</option>`).join('');
+        fm.innerHTML = `<option value="">all months</option>` + ms.map(m => `<option value="${m}">${MONTHS[+m - 1]} (${nOf(r => r.y === y && r.m === m)})</option>`).join('');
         fm.disabled = !y;
       };
       const yearHTML = y => {
         const g = byMonth(rows.filter(r => r.y === y));
         return `<section class="sec"><h2>${y} <span class="count">${nOf(r => r.y === y)}</span></h2>` +
-          Object.keys(g).sort().reverse().map(m => `<details class="mon"${y === latest.y && m === latest.m ? ' open' : ''}><summary>${MONTHS[+m - 1]} <span class="count">${g[m].length}</span></summary><div class="inner">${g[m].map(r => rowHTML(r)).join('')}</div></details>`).join('') + '</section>';
+          Object.keys(g).sort().reverse().map(m => `<details class="mon"${y === latest.y && m === latest.m ? ' open' : ''}><summary>${cap(MONTHS[+m - 1])} <span class="count">${g[m].length}</span></summary><div class="inner">${g[m].map(r => rowHTML(r)).join('')}</div></details>`).join('') + '</section>';
       };
       function show(st, fromHash) {
         fy.value = st.y || ''; monthOpts(st.y); fm.value = st.m || ''; ft.value = st.t || '';
@@ -279,20 +280,20 @@
         let h, hash = '';
         if (st.topics) {
           hash = 'topics';
-          h = `<section class="sec"><h2>topics <span class="count">${topics.length}</span></h2><div class="guides">${topics.map(t => `<a class="grow" href="#${t.slug}"><span class="gname">${esc(t.name)}</span><span class="count">${t.paths.size} notes</span></a>`).join('')}</div></section>`;
+          h = `<section class="sec"><h2>Topics <span class="count">${topics.length}</span></h2><div class="guides">${topics.map(t => `<a class="grow" href="#${t.slug}"><span class="gname">${esc(t.name)}</span><span class="count">${t.paths.size} notes</span></a>`).join('')}</div></section>`;
         } else if (st.t) {
           const t = topics.find(x => x.slug === st.t), list = rows.filter(r => t.paths.has(r.path));
           hash = t.slug;
-          h = `<section class="sec"><h2>${esc(t.name)} <span class="count">${list.length}</span></h2>${list.map(r => rowHTML(r, true)).join('')}</section>`;
+          h = `<section class="sec"><h2>${esc(cap(t.name))} <span class="count">${list.length}</span></h2>${list.map(r => rowHTML(r, true)).join('')}</section>`;
         } else if (st.y && st.m) {
           const list = rows.filter(r => r.y === st.y && r.m === st.m);
           hash = `${st.y}-${st.m}`;
-          h = `<section class="sec"><h2>${MONTHS[+st.m - 1]} ${st.y} <span class="count">${list.length}</span></h2>${list.map(r => rowHTML(r)).join('')}</section>`;
+          h = `<section class="sec"><h2>${cap(MONTHS[+st.m - 1])} ${st.y} <span class="count">${list.length}</span></h2>${list.map(r => rowHTML(r)).join('')}</section>`;
         } else {
           hash = st.y || '';
           h = (st.y ? [st.y] : years).map(yearHTML).join('');
         }
-        body.innerHTML = h || `<div class="empty">nothing here yet</div>`;
+        body.innerHTML = h || `<div class="empty">Nothing here yet</div>`;
         if (!fromHash) history.replaceState(null, '', hash ? '#' + hash : location.pathname + location.search);
       }
       function fromHash() {
@@ -340,9 +341,11 @@
 
   function searchUI(box) {
     const $ = id => box.querySelector('#' + id);
+    const card = () => document.getElementById('card');
     const setRes = (k, status, list) => {
       $(k + '-status').textContent = status;
       $(k + '-clear').style.display = status ? '' : 'none';
+      card().classList.toggle('searching', !!status);
       $(k + '-list').innerHTML = list || '';
     };
     // by date: one day, or from–to
@@ -369,7 +372,7 @@
       $('k-status').textContent = 'searching…';
       kt = setTimeout(() => allTexts().then(es => {
         const hit = es.filter(e => cleanText(e.text).toLowerCase().includes(q.toLowerCase()));
-        setRes('k', hit.length ? `${hit.length} result${hit.length === 1 ? '' : 's'}` : 'no results', hit.map(e => rowHTML(e, true) + `<span class="snip">${snippet(e.text, q)}</span>`).join(''));
+        setRes('k', hit.length ? `${hit.length} result${hit.length === 1 ? '' : 's'}` : 'no results', hit.map(e => rowHTML(e, true, `<span class="snip">${snippet(e.text, q)}</span>`)).join(''));
       }), 250);
     };
     $('k-clear').onclick = e => { e.preventDefault(); kw.value = ''; setRes('k', ''); kw.focus(); };
@@ -382,7 +385,7 @@
       if (q.length < 3) return setRes('s', '');
       $('s-status').textContent = '…'; $('s-clear').style.display = '';
       st = setTimeout(() => semantic(q, m => { $('s-status').textContent = m; })
-        .then(hit => setRes('s', hit.length ? `${hit.length} result${hit.length === 1 ? '' : 's'}` : 'no results', hit.map(e => rowHTML(e, true) + `<span class="snip">${esc(cleanText(e.text).slice(0, 150))}…</span>`).join('')))
+        .then(hit => setRes('s', hit.length ? `${hit.length} result${hit.length === 1 ? '' : 's'}` : 'no results', hit.map(e => rowHTML(e, true, `<span class="snip">${esc(cleanText(e.text).slice(0, 150))}…</span>`)).join('')))
         .catch(() => setRes('s', 'search unavailable')), 600);
     };
     $('s-clear').onclick = e => { e.preventDefault(); sm.value = ''; setRes('s', ''); sm.focus(); };
@@ -451,36 +454,23 @@ self.onmessage = async (e) => {
     const last = rows.find(r => r.date <= today) || rows[rows.length - 1];
     const curCount = rows.filter(r => r.m === cur).length;
     const res = k => `<div class="results"><div class="status"><span id="${k}-status"></span><span id="${k}-clear" style="display:none"><a href="#">clear</a></span></div><div class="list" id="${k}-list"></div></div>`;
-    const intro = `<div class="intro">
-<img class="avatar" src="${ROOT}assets/avatar.png?v=2" alt="a capsule" width="88" height="88">
-<h1 class="name">thinking capsules</h1>
-<p class="bio">// one short note a day<br>// a thinking log: ideas met, worked through, sometimes resolved</p>
-<div class="socials">${chip(ROOT + 'archive.html', 'archive')}<a class="chip ghost" href="https://t.me/ivana_tg" target="_blank" rel="noopener">telegram</a></div>
+    const dt = last ? new Date(+last.y, +last.m - 1, +last.d) : null;
+    card.innerHTML = `<section class="hero"><h1>Thinking<br>Capsules</h1><div class="side">
+<p class="bio">One short note a day. A thinking log: ideas met, worked through, sometimes resolved.</p>
 <div class="search" id="search">
-<div class="slabel">by date</div>
+<input type="text" id="k-input" placeholder="Search a word" autocomplete="off" spellcheck="false">${res('k')}
+<input type="text" id="s-input" placeholder="Search by meaning, e.g. &quot;fear of failure&quot;" autocomplete="off" spellcheck="false">${res('s')}
 <div class="dates"><label>from<input type="date" id="d-from"></label><label>to<input type="date" id="d-to"></label></div>${res('d')}
-<div class="slabel">by word</div>
-<input type="text" id="k-input" placeholder="search a word" autocomplete="off" spellcheck="false">${res('k')}
-<div class="slabel">by meaning</div>
-<input type="text" id="s-input" placeholder="an idea, a question" autocomplete="off" spellcheck="false">${res('s')}
-</div>
-<a class="tile tile-who p-moon" href="https://ivana-dicarlo.pages.dev/" target="_blank" rel="noopener"><span class="badge" aria-hidden="true">↗</span><span class="tag">who writes here: Ivana</span></a>
-<div class="other">other projects: <a href="https://thesouldevotional.github.io/soul/" target="_blank" rel="noopener">soul</a> · <a href="https://anthology-lab.github.io/" target="_blank" rel="noopener">anthology-lab</a> · <a href="https://ordinary-light.github.io/" target="_blank" rel="noopener">ordinary light</a></div>
-</div>`;
-    const tiles = `<div class="grid">` +
-      (last ? `<a class="tile tile-hero p-ripple" href="${last.href}"><span class="badge" aria-hidden="true">↗</span><span class="sub">${last.date === today ? 'today' : 'latest'} · ${last.date} · ${last.n}/365</span><span class="tag">${last.title}</span></a>` : '') +
-      `<a class="tile p-layers" href="${ROOT}archive.html#${year}-${cur}"><span class="badge" aria-hidden="true">↗</span><span class="tag">this month · ${MONTHS[+cur - 1]}<span class="count">${curCount} ${curCount === 1 ? 'note' : 'notes'}</span></span></a>` +
-      `<a class="tile p-path" href="${ROOT}archive.html#${year}"><span class="badge" aria-hidden="true">↗</span><span class="tag">${year}<span class="count">${rows.length} notes</span></span></a>` +
-      `<a class="tile p-orbit" href="${ROOT}archive.html#topics"><span class="badge" aria-hidden="true">↗</span><span class="tag">topics<span class="count" id="ntopics"></span></span></a>` +
-      `<a class="tile p-window" href="${ROOT}archive.html"><span class="badge" aria-hidden="true">↗</span><span class="tag">archive</span></a></div>`;
-    let main = `<div class="glabel">read</div>${tiles}`;
-    main += `<div class="glabel">${year} · every note</div><div id="months"></div>`;
-    card.innerHTML = intro + `<div class="main">${main}</div>`;
-    finish(card);
+</div></div></section>
+<div class="band">` +
+      (last ? `<a class="tile p-ripple" href="${last.href}"><span class="tag">${last.date === today ? 'Today' : 'Latest'}</span></a>` : '') +
+      `<a class="tile p-layers" href="#months"><span class="tag">This month<span class="n">${curCount}</span></span></a>` +
+      `<a class="tile p-orbit" href="${ROOT}archive.html#topics"><span class="tag">Topics<span class="n" id="ntopics"></span></span></a>` +
+      `<a class="tile p-path" href="${ROOT}archive.html"><span class="tag">Archive<span class="n">${rows.length}</span></span></a></div>` +
+      (last ? `<a class="sec-h" href="${last.href}"><span class="mono">${last.date === today ? 'Today' : 'Latest'} · ${cap(DAYS[dt.getDay()])} ${+last.d} ${cap(MONTHS[+last.m - 1])} ${last.y}${last.n ? ` · ${last.n}/365` : ''}</span><h2>${last.title}</h2></a>` : '') +
+      `<div id="months"></div>`;
+    finish(card, { on: 'today' });
     searchUI(document.getElementById('search'));
-    const box = document.getElementById('search');
-    const wide = () => card.classList.toggle('searching', !!box.querySelector('input:focus') || [...box.querySelectorAll('.status span:first-child')].some(x => x.textContent));
-    box.addEventListener('focusin', wide); box.addEventListener('focusout', () => setTimeout(wide, 0)); new MutationObserver(wide).observe(box, { subtree: true, childList: true, characterData: true });
     monthsBlock(document.getElementById('months'), rows, year, cur);
     topicList().then(t => { document.getElementById('ntopics').textContent = t.length; }).catch(() => {});
   }

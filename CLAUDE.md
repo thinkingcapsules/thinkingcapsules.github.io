@@ -22,7 +22,7 @@ YYYY/
 - The archive, topic, month and year files are data files: opened in a browser they redirect to the matching view of `archive.html`, but they are still where entries get written.
 - `index.html`'s data block still holds the month bar with `<mark>` on the current month and the `<span id="MM"></span>` anchors: the renderer reads the current month from the `<mark>`.
 - Pages link `tc.css?v=N` / `tc.js?v=N` and the images use `?v=N`: raise N (in every page, and in `tc.css` for the images) when those files change, so browsers don't keep old copies.
-- Design decisions: palette "ink and sage", the tiles and the tree avatar were made for this site; same fonts and structure as soul.
+- Design (since 2026-12-13): same boxed-cell layout as anthology lab (Inter Tight + JetBrains Mono, background #faf9f6, black rules), with a dark blue accent #24407a on titles, the dithered tiles, the current month and highlights. Strip at the top with "who writes here: Ivana" and the other projects; nav Today / Archive / Topics (no Telegram link). Home: title, search (word, meaning, dates), four tiles, today's note, year + month bar, the chosen month's notes. The previous design is in `../_backup-thinkingcapsules/2026-12-13-grafica-precedente/`.
 
 ## Daily note file format
 ```
