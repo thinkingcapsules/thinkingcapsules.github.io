@@ -40,7 +40,7 @@
     const on = opts.on || '';
     const item = (k, href, label) => `<a href="${href}" data-k="${k}"${k === on ? ' class="on"' : ''}>${label}</a>`;
     card.insertAdjacentHTML('afterbegin',
-      `<div class="ubar">${ext('https://ivana-dicarlo.pages.dev/', 'who writes here: Ivana')}<span class="others">Other projects: ${OTHER.map(o => ext(o[1], o[0])).join(' · ')}</span></div>` +
+      `<div class="ubar">${ext('https://ivana-dicarlo.pages.dev/', 'who writes here: Ivana')}<span class="others">other projects: ${OTHER.map(o => ext(o[1], o[0])).join(' · ')}</span></div>` +
       `<header class="top"><a class="brand" href="${ROOT}index.html">Thinking Capsules</a><nav>` +
       item('today', ROOT + 'index.html', 'Today') + item('archive', ROOT + 'archive.html', 'Archive') + item('topics', ROOT + 'archive.html#topics', 'Topics') +
       `</nav><button class="theme-toggle" type="button" aria-label="theme"></button></header>`);

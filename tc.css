@@ -30,7 +30,7 @@ input::placeholder { color: var(--mute); }
 .loading, .empty { padding: 40px var(--pad); color: var(--mute); font: 12px var(--mono); text-transform: uppercase; }
 
 /* ---------- strip and top bar ---------- */
-.ubar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 18px; padding: 8px var(--pad); border-bottom: 1px solid var(--rule); background: var(--card); font: 10.5px var(--mono); text-transform: uppercase; letter-spacing: .03em; }
+.ubar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 18px; padding: 8px var(--pad); border-bottom: 1px solid var(--rule); background: var(--card); font: 10.5px var(--mono); }
 .ubar a { text-decoration: none; }
 .ubar a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .ubar .others { color: var(--mute); }
