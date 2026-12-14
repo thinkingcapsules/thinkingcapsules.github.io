@@ -1,0 +1,11 @@
+2026_12_16 | Seventeen million lines
+↳ [back to full archive](2026/2026_full-archive.html)
+↳ [back to index](index.html)
+
+The [Riemann hypothesis](https://en.wikipedia.org/wiki/Riemann_hypothesis), stated in 1859, is the most famous open problem in mathematics: a claim about how the prime numbers are spread along the number line, which a great deal of other mathematics takes for granted. A proof of it now exists that a computer accepts and no mathematician can read: [17 million lines](https://www.ilpost.it/newsletter/sunday-post/b62c454f7fe78787c610baaa6bbd73f6/), written with an AI. The worry in the article is the backlog, machines producing results faster than people can check them.
+
+What bothers me more is what's missing even when the check works. A proof used to show why something is true, not only that it is. !!Being handed the result without the reason is how a servant is treated.!! Christian thought never settled for that: Anselm's *Proslogion*, the book of his [famous proof of God](post.html?p=2026/20260915.txt), was first titled "faith seeking understanding".
+
+[350/365]
+
+< [prev](post.html?p=2026/20261215.txt) | [next](post.html?p=2026/20261217.txt) >
