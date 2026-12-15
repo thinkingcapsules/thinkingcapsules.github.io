@@ -38,7 +38,7 @@ Content here.
 ```
 - First line is always `YYYY_MM_DD | Title` — this is what the indexing scripts read
 - Nav lines are always the two lines shown above, immediately after the title
-- `!!text!!` → highlight (use at most once per note, for the single key idea)
+- `!!text!!` → highlight, inside the text: the sentence or phrase where the idea sits (Ivana marks them on the printed drafts). One or two per note, never a separate closing line written to be highlighted. A link can be highlighted whole: `!![text](url)!!`.
 - `\ text` → blockquote line (each line of a quote gets its own `\ `)
 - `[text](post.html?p=YYYY/YYYYMMDD.txt)` → internal link to another note
 - `![caption](assets/notes/YYYYMMDD-name.jpg https://source-page)` → picture, on its own line right after the nav lines: floated top-left with the first paragraph wrapping around it (full width on phones). The second URL (optional) makes the picture a link; use it for the license page and put author + license in the caption when the license asks for credit. Encode `(` `)` in URLs as `%28` `%29`. Resize to 640px wide before adding.
@@ -50,18 +50,17 @@ Content here.
   - If no adjacent file exists, use plain text: `prev` or `next`
 
 ## Writing style
-- Short entries: one sentence to a small paragraph. No padding.
-- Reflections, not articles: open with the idea or one striking detail, give the source in one or two sentences (just enough for a reader who hasn't seen it), then the thought. No recap of the whole piece, no lists of the source's examples, no long author bios. Roughly 110-160 words before the highlight.
-- Every sentence earns its place. Cut anything that repeats or dilutes.
-- Short, punchy sentences. Fragments are fine.
-- Philosophical and introspective, direct without being preachy.
-- Universal "you" for general truths; first person when personal.
-- No hedging ("perhaps", "maybe", "one might say").
-- No explicit conclusions or summaries — end when the idea is complete.
-- No em-dashes mid-sentence. Slightly formal but not academic.
+Since 2026-12-14 the notes go back to the dry, personal voice of January-June 2026. From September they had turned into a blog: an article recap first, then "he's right, but...", a verse, a closing maxim. Notes from 2026-09-01 on are being rewritten to this style.
+- A personal thought, not a review. The note opens with the idea; the source comes in half a sentence, with its link, as support. No recap of the article, no dates, figures or names unless they are the point, no author bios.
+- About 90-110 words. More only when something must be explained for the note to be understood (a term, the step of an argument).
+- The reader has no access to the source: anything the thought depends on is said plainly, or linked (a term, a person, a book of the Bible on soul).
+- The values check (CLAUDE.local.md) stays, but inside the reasoning: say where the source holds and where it stops, in your own words, not with the formula "He's right, but...".
+- Bible links on soul: when the note quotes one verse or a few verses of a longer passage, link that verse with its anchor, `post.html?p=bible/<passage>.txt#vN` (N = first verse quoted; check the number in `../soul/bible/<passage>.txt`). Link the bare passage page only when the note refers to the whole passage. Never invent a file name for a single verse (`luke_12-15.txt`): use the existing passage file plus the anchor.
+- A verse or a link only when it fits naturally. If it feels stretched, leave it out or use something else (a tc note, an anthology-lab page).
+- No closing maxim on its own line. End when the idea is complete.
+- Short sentences, fragments fine. Universal "you" for general truths; first person when personal.
+- No hedging ("perhaps", "maybe", "one might say"). No em-dashes mid-sentence. No summaries.
 - Contrast and paradox are common structural devices.
-- Do not add emphasis or highlights not present in the original intent.
-- Final reader has no access to the source, so don't be too vague. Add context if necessary, link external trusted sources to provide additional possibility to go deeper.
 
 ## Entry link formats (for HTML indexing)
 - In `index.html`: `↳ <a href="post.html?p=YYYY/YYYYMMDD.txt">YYYY-MM-DD</a> Title <span class="counter">[N/365]</span>`
